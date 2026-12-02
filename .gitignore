@@ -42,7 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 # OpenClaw workspace files
-AGENTS.md
 HEARTBEAT.md
 IDENTITY.md
 MEMORY.md
