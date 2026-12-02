@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Next.js 16 (App Router, `app/`) and React 19 app backed by Supabase (`@supabase/ssr`, config in `supabase/`). Tests use Vitest and live in `__tests__/`.
 
