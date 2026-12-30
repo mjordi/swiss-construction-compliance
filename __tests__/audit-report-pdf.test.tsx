@@ -1,3 +1,5 @@
+// @vitest-environment node
+// pdfkit checks `instanceof Uint8Array`, which Node buffers fail under jsdom.
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { Image, pdf } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
