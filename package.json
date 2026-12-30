@@ -45,6 +45,7 @@
     "pdfjs-dist": "^6.5.438",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.0.18"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
