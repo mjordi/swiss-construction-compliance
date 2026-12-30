@@ -1,3 +1,5 @@
+// @vitest-environment node
+// pdfkit checks `instanceof Uint8Array`, which Node buffers fail under jsdom.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
