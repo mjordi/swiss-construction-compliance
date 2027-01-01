@@ -10,6 +10,5 @@
     "binding": "DB",
     "database_name": "baucompliance",
     "database_id": "aa8c5e34-8af1-45da-bb0b-64355f2b34c1"
-  }],
-  "r2_buckets": [{ "binding": "EVIDENCE", "bucket_name": "baucompliance-evidence", "jurisdiction": "eu" }]
+  }]
 }

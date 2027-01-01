@@ -29,6 +29,7 @@ let casesData: CaseRecord[] = [];
 let cleanupJobsData: Array<{ case_id: string; storage_paths: string[]; pending_upload_paths?: string[] }> = [];
 let scheduledCleanupRetry: (() => void) | null = null;
 
+vi.mock("@/lib/evidence-uploads", () => ({ evidenceUploadsEnabled: true }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/cases",
   useRouter: () => ({ replace: replaceMock }),

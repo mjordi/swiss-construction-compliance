@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle, AlertTriangle, FileText, Loader2, Download, Camera, Calendar } from "lucide-react";
+import { CheckCircle, AlertTriangle, FileText, Loader2, Download, FolderOpen, Calendar } from "lucide-react";
 import { motion } from "framer-motion";
 import { pdf } from '@react-pdf/renderer';
 import { AuditReportPDF } from "@/components/dashboard/AuditReportPDF";
@@ -907,7 +907,7 @@ export default function Dashboard() {
                     href={buildCaseVaultHref(projectData.name)}
                     className="text-[11px] bg-accent/[0.08] text-accent px-2.5 py-1 rounded-md font-semibold hover:bg-accent/15 transition-colors duration-200 flex items-center gap-1.5 border border-accent/15"
                   >
-                    <Camera className="w-3 h-3" /> {t("btn-photo")}
+                    <FolderOpen className="w-3 h-3" /> {t("cases-open-in-vault")}
                   </Link>
                 </div>
                 <textarea

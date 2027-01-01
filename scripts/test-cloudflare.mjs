@@ -110,19 +110,24 @@ const job = {
   mime_type: "application/pdf",
   size_bytes: content.length,
 };
-const setStatus = status => a.data({table:"cases",action:"update",filters:{id:case_id},values:{status}});
+const setStatus = (status) =>
+  a.data({ table: "cases", action: "update", filters: { id: case_id }, values: { status } });
 await setStatus("archived");
-await a.insert("case_evidence_upload_jobs", job, 400);
+assert.equal((await a.op("get_vault_audit_snapshot")).cases[0].status, "archived");
 await setStatus("active");
-await a.insert("case_evidence_upload_jobs", job);
+await a.insert("case_evidence_upload_jobs", job, 400);
+await a.insert("case_evidence", job, 400);
 const file = "file?path=" + encodeURIComponent(path);
-await call(file, content, b.cookie, 400, "PUT");
-await call(file, content, a.cookie, 200, "PUT");
-const [e] = await a.insert("case_evidence", job);
-assert.equal((await a.data({ table: "case_activity_events" }))[0].evidence_id, e.id);
+await call(file, content, a.cookie, 404, "PUT");
+await call(file, undefined, a.cookie, 404, "GET");
+assert.deepEqual(await a.data({ table: "case_evidence_upload_jobs" }), []);
+assert.deepEqual(await a.data({ table: "case_evidence" }), []);
+const before = await a.op("get_vault_audit_snapshot");
+assert.equal(before.cases[0].status, "active");
+assert.equal(before.cases[0].checklist.evidenceAttached, false);
+assert.equal(before.protocols[0].case_id, case_id);
+await a.op("set_case_checklist_item", { ...target, target_key: "evidenceAttached", target_value: true });
 assert.equal((await a.op("get_vault_audit_snapshot")).cases[0].checklist.evidenceAttached, true);
-await call(file, undefined, b.cookie, 400, "GET");
-assert.equal(await (await call(file, undefined, a.cookie, 200, "GET")).text(), content.toString());
 const [draft] = await a.insert("case_notice_drafts", {
   ...c,
   case_id,
@@ -136,18 +141,14 @@ const [dispatch] = await a.insert("case_notice_dispatches", {
   dispatched_at: new Date().toISOString(),
   channel: "courier",
 });
-await a.insert("case_notice_dispatch_evidence", {
-  case_id,
-  dispatch_id: dispatch.id,
-  evidence_id: e.id,
-});
+assert.equal(dispatch.case_id, case_id);
 const deletion = await a.op("delete_case_with_evidence", target);
-assert.deepEqual(deletion.storage_paths, [path]);
-await a.op("complete_case_evidence_cleanup", target);
+assert.deepEqual(deletion.storage_paths, []);
+assert.equal(await a.op("complete_case_evidence_cleanup", target), true);
+assert.deepEqual(await a.data({ table: "case_evidence_cleanup_jobs" }), []);
 assert.equal((await a.data({ table: "protocol_register_records" }))[0].case_id, null);
 assert.deepEqual(await a.data({ table: "case_activity_events" }), []);
-assert.deepEqual(await (await call("file", { path }, a.cookie)).json(), []);
-console.log("Verified private R2 upload, dispatch, audit and cleanup");
+console.log("Verified archived and active projects, blocked uploads, audit, dispatch and deletion");
 const redirect = await confirmation(() =>
   call("auth/request-password-reset", { email: a.email, redirectTo: origin + "/auth/recovery/confirm" }),
 );

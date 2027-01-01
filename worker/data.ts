@@ -1,4 +1,4 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import { evidenceUploadsEnabled } from "../lib/evidence-uploads";
 import type { Env } from "./index";
 import { finishCleanup, reconcile, validatePath } from "./files";
 
@@ -55,12 +55,17 @@ function decode(row: Row) {
   );
 }
 
-export async function query(db: D1Database, owner: string, q: Query) {
+export async function query(env: Env, owner: string, q: Query) {
+  const db = env.DB;
   const { table, filters, values, action } = q;
   if (!sources.has(table) || (filters.user_id && filters.user_id !== owner)) throw Error();
   const scope = table === "profiles" ? "id" : "user_id";
   if (action === "insert") {
     if (values.user_id !== owner) throw Error();
+    if (
+      (!evidenceUploadsEnabled || !env.EVIDENCE) &&
+      ["case_evidence_upload_jobs", "case_evidence"].includes(table)
+    ) throw Error("File storage is disabled");
     if (table === "case_evidence") {
       // The upload already commits metadata using the validated intent.
       const row = await db
@@ -282,7 +287,7 @@ export async function operation(
     case "complete_case_evidence_cleanup":
       return finishCleanup(env, owner, id);
     case "reconcile_case_evidence_uploads":
-      return reconcile(env, owner, id);
+      return evidenceUploadsEnabled && env.EVIDENCE ? reconcile(env, owner, id) : false;
     case "mark_case_evidence_upload_completed":
       return !!(await db
         .prepare("SELECT 1 FROM case_evidence WHERE user_id=? AND storage_path=?")

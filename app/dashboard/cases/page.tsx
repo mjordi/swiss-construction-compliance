@@ -11,6 +11,7 @@ import { CaseAuditDossierPDF } from "@/components/dashboard/CaseAuditDossierPDF"
 import { CaseNoticeDraftPDF } from "@/components/dashboard/CaseNoticeDraftPDF";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { evidenceUploadsEnabled } from "@/lib/evidence-uploads";
 import { getClient } from "@/lib/client";
 import {
   removeCaseEvidenceObjects,
@@ -892,7 +893,7 @@ export default function CasesPage() {
 
   useEffect(() => {
     const cleanupUserId = user?.id;
-    if (!cleanupUserId) return;
+    if (!evidenceUploadsEnabled || !cleanupUserId) return;
 
     // Retry durable post-delete Storage cleanup independently of the deleted
     // card, which is no longer available as a user-triggered retry surface.
@@ -3050,6 +3051,9 @@ export default function CasesPage() {
             const latestDispatchEvidence = latestDispatchEvidenceLink
               ? (caseEvidenceByCase[item.id] ?? []).find((record) => record.id === latestDispatchEvidenceLink.evidence_id)
               : undefined;
+            const showDispatchEvidence = evidenceUploadsEnabled
+              || evidenceHistoryState !== "ready"
+              || (caseEvidenceByCase[item.id] ?? []).length > 0;
             const isDispatchEvidenceLinking = Boolean(dispatchEvidenceLinkingByCase[item.id]);
             const isNoticeDispatchRecording = Boolean(noticeDispatchRecordingByCase[item.id]);
             const isNoticeDraftCreating = Boolean(noticeDraftCreatingByCase[item.id]);
@@ -3528,7 +3532,7 @@ export default function CasesPage() {
                           </div>
                         )}
                       </form>
-                      {latestNoticeDispatch && (
+                      {latestNoticeDispatch && showDispatchEvidence && (
                         <div className="mt-3 rounded-lg border border-blue-400/25 bg-blue-500/[0.05] p-3 text-xs">
                           <h4 className="text-sm font-semibold text-blue-100">{t("cases-notice-dispatch-evidence-title")}</h4>
                           <p className="mt-1 text-muted">{t("cases-notice-dispatch-evidence-semantics")}</p>

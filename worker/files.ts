@@ -26,6 +26,7 @@ async function attach(env: Env, owner: string, path: string) {
 }
 
 export async function reconcile(env: Env, owner: string, id: string) {
+  if (!env.EVIDENCE) return false;
   const jobs = await env.DB.prepare(
     "SELECT storage_path,lease_until FROM case_evidence_upload_jobs WHERE case_id=? AND user_id=? LIMIT 25",
   )
@@ -59,7 +60,10 @@ async function cleanupPaths(env: Env, owner: string, id: string) {
 export async function finishCleanup(env: Env, owner: string, id: string) {
   const paths = await cleanupPaths(env, owner, id);
   // Never trust a browser acknowledgement to retire an unfinished job.
-  for (let i = 0; i < paths.length; i += 1000) await env.EVIDENCE.delete(paths.slice(i, i + 1000));
+  if (paths.length) {
+    if (!env.EVIDENCE) throw Error("File cleanup requires storage");
+    for (let i = 0; i < paths.length; i += 1000) await env.EVIDENCE.delete(paths.slice(i, i + 1000));
+  }
   await env.DB.prepare("DELETE FROM case_evidence_cleanup_jobs WHERE user_id=? AND case_id=?")
     .bind(owner, id)
     .run();
@@ -67,6 +71,7 @@ export async function finishCleanup(env: Env, owner: string, id: string) {
 }
 
 export async function files(request: Request, env: Env, owner: string) {
+  if (!env.EVIDENCE) return json({}, 404);
   if (request.method === "POST") {
     const { path, paths, folder, limit, offset } = await request.json();
     if (Array.isArray(paths)) {

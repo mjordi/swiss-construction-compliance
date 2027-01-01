@@ -1,11 +1,12 @@
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { betterAuth } from "better-auth";
 import { query, operation } from "./data";
+import { evidenceUploadsEnabled } from "../lib/evidence-uploads";
 import { files } from "./files";
 
 export interface Env {
   DB: D1Database;
-  EVIDENCE: R2Bucket;
+  EVIDENCE?: R2Bucket;
   APP_ORIGIN: string;
   BETTER_AUTH_SECRET: string;
   RESEND_API_KEY?: string;
@@ -75,6 +76,9 @@ const worker = {
     ) {
       return json({ message: "Authentication unavailable" }, 503);
     }
+    if (url.pathname === "/api/file" && (!evidenceUploadsEnabled || !env.EVIDENCE)) {
+      return json({ message: "File storage is disabled" }, 404);
+    }
     const auth = authentication(env);
     if (url.pathname.startsWith("/api/auth/")) return auth.handler(request);
     const session = await auth.api.getSession({ headers: request.headers });
@@ -83,7 +87,7 @@ const worker = {
     try {
       if (url.pathname === "/api/file") return await files(request, env, owner);
       if (request.method !== "POST") return json({}, 405);
-      if (url.pathname === "/api/data") return json(await query(env.DB, owner, await request.json()));
+      if (url.pathname === "/api/data") return json(await query(env, owner, await request.json()));
       if (url.pathname === "/api/operation")
         return json(await operation(env, owner, await request.json()));
       return json({}, 404);

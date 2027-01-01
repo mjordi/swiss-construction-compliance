@@ -303,12 +303,14 @@ describe("vault follow-up links", () => {
     expect(within(getProjectCard("Alpine Tower")).getByText("1/4 checklist items ready")).toBeTruthy();
   });
 
-  it("shows the next legal action and deadline context on vault project cards", async () => {
+  it("keeps the audit snapshot on project cards without offering file uploads", async () => {
     render(<TechVault />);
 
     await screen.findByText("Riverside Bridge");
 
     const card = getProjectCard("Riverside Bridge");
+    expect(within(card).queryByText("vault-evidence-show")).toBeNull();
+    expect(card.querySelector('input[type="file"]')).toBeNull();
     expect(within(card).getByText("vault-audit-snapshot-label")).toBeTruthy();
     expect(within(card).getByText("cases-status-urgent")).toBeTruthy();
     expect(within(card).getByText("cases-next-action-urgent")).toBeTruthy();

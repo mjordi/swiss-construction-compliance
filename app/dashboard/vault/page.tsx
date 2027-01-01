@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import CaseEvidencePanel from "@/components/dashboard/CaseEvidencePanel";
 import { normalizeFollowUpChecklistState } from "@/lib/cases-checklist";
+import { evidenceUploadsEnabled } from "@/lib/evidence-uploads";
 import { getClient } from "@/lib/client";
 import type { Case, Protocol } from "@/lib/database.types";
 import {
@@ -445,7 +446,9 @@ export default function TechVault() {
     const nextActiveTab = parseVaultTab(params.get("tab"));
     const nextQuery = params.get("q") ?? "";
     const sanitizedParams = new URLSearchParams(params);
-    const evidenceHandoff = parseVaultEvidenceHandoff(params.get("case"), params.get("evidence"));
+    const evidenceHandoff = evidenceUploadsEnabled
+      ? parseVaultEvidenceHandoff(params.get("case"), params.get("evidence"))
+      : null;
     const hasOwnedEvidenceParams = params.has("case") || params.has("evidence");
 
     if (authLoading && hasOwnedEvidenceParams) return;
@@ -1182,7 +1185,7 @@ export default function TechVault() {
                             </button>
                           </div>
                         ) : null}
-                        {user ? (
+                        {user && evidenceUploadsEnabled ? (
                           <CaseEvidencePanel
                             userId={user.id}
                             caseId={project.id}

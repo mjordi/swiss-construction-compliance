@@ -19,6 +19,7 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+vi.mock("@/lib/evidence-uploads", () => ({ evidenceUploadsEnabled: true }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/vault",
   useRouter: () => routerMock,

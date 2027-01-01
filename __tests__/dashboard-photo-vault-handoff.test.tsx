@@ -205,12 +205,12 @@ describe("dashboard photo vault handoff", () => {
     })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   });
 
-  it("points the Step 2 photo action at the Tech Vault for the current project", async () => {
+  it("points the Step 2 project link at the Tech Vault for the current project", async () => {
     render(<DashboardPage />);
 
     completeStep1("Alpine Tower");
 
-    expect((await screen.findByRole("link", { name: "btn-photo" })).getAttribute("href")).toBe(
+    expect((await screen.findByRole("link", { name: "cases-open-in-vault" })).getAttribute("href")).toBe(
       "/dashboard/vault?q=Alpine+Tower"
     );
   });
@@ -232,7 +232,7 @@ describe("dashboard photo vault handoff", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "btn-next" }));
 
-    expect((await screen.findByRole("link", { name: "btn-photo" })).getAttribute("href")).toBe(
+    expect((await screen.findByRole("link", { name: "cases-open-in-vault" })).getAttribute("href")).toBe(
       "/dashboard/vault?q=Updated+Tower"
     );
   });

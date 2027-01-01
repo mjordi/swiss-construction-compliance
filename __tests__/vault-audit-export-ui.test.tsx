@@ -43,6 +43,7 @@ const rpcMock = vi.fn(async (functionName: string) => {
   };
 });
 
+vi.mock("@/lib/evidence-uploads", () => ({ evidenceUploadsEnabled: true }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/vault",
   useRouter: () => routerMock,

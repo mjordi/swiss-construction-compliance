@@ -352,7 +352,7 @@ describe("Cases notice dispatch recording", () => {
     deriveCaseLegalMilestonesMock.mockReset().mockReturnValue([]);
   });
 
-  it("links the latest notice-dispatch evidence-empty CTA to the exact Case evidence control", async () => {
+  it("keeps the project link without directing users to upload files", async () => {
     noticeDispatches = [savedDispatch({
       user_id: "user-1",
       case_id: "case-1",
@@ -364,10 +364,8 @@ describe("Cases notice dispatch recording", () => {
     caseEvidence = [];
     render(<CasesPage />);
 
-    const evidenceEmptyCta = (await screen.findByText("cases-notice-dispatch-evidence-open-vault")).closest("a");
-    expect(evidenceEmptyCta?.getAttribute("href")).toBe(
-      "/dashboard/vault?q=Alpine+Tower&case=case-1&evidence=1"
-    );
+    await screen.findByTestId("cases-notice-dispatch-case-1");
+    expect(screen.queryByText("cases-notice-dispatch-evidence-open-vault")).toBeNull();
     expect(screen.getByRole("link", { name: "cases-open-in-vault" }).getAttribute("href")).toBe(
       "/dashboard/vault?q=Alpine+Tower"
     );
@@ -1012,13 +1010,13 @@ describe("Cases notice dispatch recording", () => {
     });
   });
 
-  it("points to the existing Vault when the Case has no evidence file", async () => {
+  it("hides the file prompt when the Case has no evidence file", async () => {
     noticeDispatches = [savedDispatch({
       user_id: "user-1", case_id: "case-1", notice_draft_id: "draft-latest",
       dispatched_at: "2026-08-15T09:00:00.000Z", channel: "courier", reference: null,
     })];
     render(<CasesPage />);
-    expect(await screen.findByText("cases-notice-dispatch-evidence-empty")).toBeTruthy();
-    expect(screen.getByText("cases-notice-dispatch-evidence-open-vault").closest("a")?.getAttribute("href")).toContain("/dashboard/vault");
+    await screen.findByTestId("cases-notice-dispatch-case-1");
+    expect(screen.queryByText("cases-notice-dispatch-evidence-empty")).toBeNull();
   });
 });
