@@ -1,5 +1,6 @@
 import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { query, operation } from "./data";
 import { evidenceUploadsEnabled } from "../lib/evidence-uploads";
 import { files } from "./files";
@@ -11,14 +12,22 @@ export interface Env {
   BETTER_AUTH_SECRET: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  AUTH_ALLOWED_EMAIL?: string;
 }
 
 function localEmail(env: Env) {
   return ["localhost", "127.0.0.1"].includes(new URL(env.APP_ORIGIN).hostname);
 }
 
+function emailAllowed(env: Env, email: unknown) {
+  const allowed = env.AUTH_ALLOWED_EMAIL?.trim().toLowerCase();
+  if (!allowed) return localEmail(env);
+  return typeof email === "string" && email.trim().toLowerCase() === allowed;
+}
+
 function authentication(env: Env) {
   async function email(to: string, subject: string, url: string) {
+    if (!emailAllowed(env, to)) throw Error("Email access is restricted");
     if (localEmail(env)) {
       console.log("Local email", url);
       return;
@@ -40,6 +49,16 @@ function authentication(env: Env) {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
     },
     rateLimit: { enabled: true, storage: "database" },
+    hooks: {
+      before: createAuthMiddleware(async (context) => {
+        if (
+          ["/sign-up/email", "/sign-in/email", "/request-password-reset", "/send-verification-email"].includes(context.path) &&
+          !emailAllowed(env, context.body?.email)
+        ) {
+          throw APIError.from("FORBIDDEN", { code: "PRIVATE_ACCESS", message: "This app is currently private." });
+        }
+      }),
+    },
     user: { additionalFields: { attribution: { type: "string", required: false, returned: false } } },
     emailAndPassword: {
       enabled: true,
@@ -72,7 +91,7 @@ const worker = {
       request.method === "POST" &&
       (url.pathname.startsWith("/api/auth/sign-up/") || url.pathname === "/api/auth/request-password-reset") &&
       !localEmail(env) &&
-      (!env.RESEND_API_KEY || !env.EMAIL_FROM)
+      (!env.RESEND_API_KEY || !env.EMAIL_FROM || !env.AUTH_ALLOWED_EMAIL?.trim())
     ) {
       return json({ message: "Authentication unavailable" }, 503);
     }
@@ -82,7 +101,7 @@ const worker = {
     const auth = authentication(env);
     if (url.pathname.startsWith("/api/auth/")) return auth.handler(request);
     const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user.emailVerified) return json({}, 401);
+    if (!session?.user.emailVerified || !emailAllowed(env, session.user.email)) return json({}, 401);
     const owner = session.user.id;
     try {
       if (url.pathname === "/api/file") return await files(request, env, owner);

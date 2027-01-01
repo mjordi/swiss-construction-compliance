@@ -64,7 +64,7 @@ Open [the local app](http://127.0.0.1:8787). Local verification and recovery lin
 
 This deployment starts with no accounts, cases or files. All users must register again. The SQL in `migrations/` is the active D1 schema. The old PostgreSQL scripts under `supabase/` are historical references only. No Supabase credentials are required.
 
-The [Workers deployment](https://swiss-construction-compliance.michael-jordi.workers.dev) has the EU D1 database, `APP_ORIGIN` and a generated `BETTER_AUTH_SECRET`. Registration and password reset return HTTP 503 while the sender is unconfigured.
+The [Workers deployment](https://swiss-construction-compliance.michael-jordi.workers.dev) has the EU D1 database, `APP_ORIGIN` and a generated `BETTER_AUTH_SECRET`. Account access is limited to the address in `AUTH_ALLOWED_EMAIL`. Registration and password reset return HTTP 503 until the email settings are complete.
 
 File uploads are disabled in `lib/evidence-uploads.ts`. The Vault uses D1 to track projects, linked protocols and manual checklist updates. The evidence checklist records whether the user has saved supporting materials separately. The existing schema retains its file metadata tables for future use.
 
@@ -77,12 +77,13 @@ File uploads are disabled in `lib/evidence-uploads.ts`. The Vault uses D1 to tra
    npx wrangler deploy --dry-run
    ```
 
-3. Verify the project sender domain with Resend. Deploy the Worker, then set a sending-only Resend API key and the verified sender address as Worker secrets.
+3. For private testing, use `BauCompliance <onboarding@resend.dev>` as the sender and set `AUTH_ALLOWED_EMAIL` to the inbox associated with the Resend account. Resend's test sender delivers only to that inbox. Store the owner email, sender and sending-only API key as Worker secrets.
 
    ```bash
    npx wrangler deploy --minify
    npx wrangler secret put RESEND_API_KEY
    npx wrangler secret put EMAIL_FROM
+   npx wrangler secret put AUTH_ALLOWED_EMAIL
    ```
 
 4. Test sign-up, actual email delivery, login, password recovery, a case, a signed protocol, Vault archiving and audit export, and access revocation on the new origin. Check Worker CPU usage during password hashing and configure an appropriate plan. For cutover, switch `APP_ORIGIN` to the production origin and attach the production domain. Keep the former deployment available for rollback. Review any existing Vercel Git integration before merging to main.
