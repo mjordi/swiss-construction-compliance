@@ -1,5 +1,5 @@
 import type { TranslationKey } from "@/locales";
-import { CONFIG_ERROR_MESSAGE } from "@/lib/supabase";
+import { CONFIG_ERROR_MESSAGE } from "@/lib/client";
 
 export type AuthFeedback =
   | { kind: "translation"; key: TranslationKey }
@@ -18,11 +18,11 @@ export function getAuthFeedback(message: string | null | undefined): AuthFeedbac
 
   const normalized = normalizeMessage(message);
 
-  if (normalized.includes("invalid login credentials")) {
+  if (normalized.includes("invalid login credentials") || normalized.includes("invalid email or password")) {
     return { kind: "translation", key: "login-error-invalid-credentials" };
   }
 
-  if (normalized.includes("email not confirmed")) {
+  if (normalized.includes("email not confirmed") || normalized.includes("email not verified")) {
     return { kind: "translation", key: "login-error-email-not-confirmed" };
   }
 

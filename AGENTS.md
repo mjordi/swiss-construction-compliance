@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Next.js 16 (App Router, `app/`) and React 19 app backed by Supabase (`@supabase/ssr`, config in `supabase/`). Tests use Vitest and live in `__tests__/`.
+Next.js 16 (App Router, `app/`) and React 19 app exported to Cloudflare Workers with Better Auth, D1 and private R2 (API in `worker/`, schema in `migrations/`). Tests use Vitest and live in `__tests__/`.
 
 Commands: `npm run dev`, `npm run build`, `npm run lint`, `npm test` (runs `vitest run`).
 

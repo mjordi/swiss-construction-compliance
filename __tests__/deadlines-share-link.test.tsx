@@ -27,8 +27,8 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ user: null }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     from: () => ({
       select: () => ({
         eq: () => Promise.resolve({ data: [], error: null }),

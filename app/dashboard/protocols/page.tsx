@@ -17,7 +17,7 @@ import {
   selectFinalizedProtocolRecords,
   type ProtocolRegisterRecord,
 } from "@/lib/protocol-register";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import type { TranslationKey } from "@/locales";
 import { buildCaseHandoffHref } from "@/lib/case-handoff";
 
@@ -36,7 +36,7 @@ const PROTOCOL_PAGE_SIZE = 1000;
 export default function ProtocolRegisterPage() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const [records, setRecords] = useState<ProtocolRegisterRecord[]>([]);
   const [recordsOwnerId, setRecordsOwnerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -106,7 +106,7 @@ export default function ProtocolRegisterPage() {
       const loaded: ProtocolRegisterRecord[] = [];
       let cursor: Pick<ProtocolRegisterRecord, "finalized_at" | "id"> | null = null;
       for (;;) {
-        let query = supabase
+        let query = api
           .from("protocol_register_records")
           .select(PROTOCOL_REGISTER_COLUMNS)
           .eq("user_id", ownerId)
@@ -151,7 +151,7 @@ export default function ProtocolRegisterPage() {
           setLoading(false);
         }
       });
-  }, [loadGeneration, supabase, user?.id]);
+  }, [loadGeneration, api, user?.id]);
 
   const retryLoad = useCallback(() => setLoadGeneration((value) => value + 1), []);
 
@@ -269,7 +269,7 @@ export default function ProtocolRegisterPage() {
     };
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("protocols")
         .select(PROTOCOL_DETAIL_COLUMNS)
         .eq("id", record.id)
@@ -315,7 +315,7 @@ export default function ProtocolRegisterPage() {
         });
       }
     }
-  }, [supabase]);
+  }, [api]);
 
   const locale = lang === "de" ? "de-CH" : lang === "fr" ? "fr-CH" : lang === "it" ? "it-CH" : "en-CH";
   const formatDate = (value: string) => new Intl.DateTimeFormat(locale, {

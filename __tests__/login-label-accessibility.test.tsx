@@ -53,10 +53,10 @@ vi.mock("@/components/SiteHeader", () => ({
   default: () => <header data-testid="site-header" />,
 }));
 
-vi.mock("@/lib/supabase", () => ({
+vi.mock("@/lib/client", () => ({
   CONFIG_ERROR_MESSAGE: "Supabase is not configured.",
   isSupabaseConfigured: () => true,
-  getSupabase: () => supabaseMock,
+  getClient: () => supabaseMock,
 }));
 
 vi.mock("@/lib/marketing-attribution", () => ({
@@ -161,7 +161,7 @@ describe("login form label accessibility", () => {
 
     expect(resetPasswordForEmailMock).toHaveBeenCalledTimes(1);
     expect(resetPasswordForEmailMock).toHaveBeenCalledWith("owner@example.ch", {
-      redirectTo: `${window.location.origin}/auth/recovery`,
+      redirectTo: `${window.location.origin}/auth/recovery/confirm`,
     });
 
     await act(async () => {

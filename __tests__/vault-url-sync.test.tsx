@@ -46,8 +46,8 @@ vi.mock("@/lib/case-timeline", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     from: (table: string) => {
       if (table === "cases") {
         return {

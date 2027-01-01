@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAuthFeedback } from "../lib/auth-feedback";
-import { CONFIG_ERROR_MESSAGE } from "../lib/supabase";
+import { CONFIG_ERROR_MESSAGE } from "../lib/client";
 
 describe("getAuthFeedback", () => {
   it("maps the placeholder config error to a translation key", () => {

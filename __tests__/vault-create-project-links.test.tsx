@@ -41,8 +41,8 @@ vi.mock("@/lib/case-timeline", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     rpc: () => Promise.resolve({
       data: {
         cases: [{

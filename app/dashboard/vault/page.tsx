@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import CaseEvidencePanel from "@/components/dashboard/CaseEvidencePanel";
 import { normalizeFollowUpChecklistState } from "@/lib/cases-checklist";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import type { Case, Protocol } from "@/lib/database.types";
 import {
   buildComplianceCaseTimeline,
@@ -140,7 +140,7 @@ export default function TechVault() {
   const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const { lang, t } = useLanguage();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -258,7 +258,7 @@ export default function TechVault() {
     try {
       // Read both collections in one PostgreSQL statement so every row belongs
       // to the same MVCC snapshot even while another client creates records.
-      const { data: snapshotData, error: snapshotError } = await supabase.rpc("get_vault_audit_snapshot");
+      const { data: snapshotData, error: snapshotError } = await api.rpc("get_vault_audit_snapshot");
       if (snapshotError) throw snapshotError;
       if (fetchId !== latestFetchIdRef.current) return;
 
@@ -407,7 +407,7 @@ export default function TechVault() {
       if (fetchId !== latestFetchIdRef.current) return;
       handleRefreshFailure();
     }
-  }, [user, supabase]);
+  }, [user, api]);
 
   const triggerRefresh = useCallback(() => {
     const fetchId = ++latestFetchIdRef.current;
@@ -688,7 +688,7 @@ export default function TechVault() {
     );
 
     try {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await api
         .from("cases")
         .update({
           status: nextStatus,
@@ -770,7 +770,7 @@ export default function TechVault() {
         );
       }
     }
-  }, [projects, supabase, triggerMutationRefresh, user]);
+  }, [projects, api, triggerMutationRefresh, user]);
 
   const handleAuditExport = useCallback(async () => {
     const ownerId = user?.id;

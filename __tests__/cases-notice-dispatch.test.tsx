@@ -182,8 +182,8 @@ vi.mock("@/lib/case-timeline", () => ({
   isDeadlineReminderIcsExportEligible: () => false,
 }));
 
-vi.mock("@/lib/supabase", () => {
-  const supabase = {
+vi.mock("@/lib/client", () => {
+  const api = {
     rpc: rpcMock,
     from: (table: string) => {
       if (table === "cases") {
@@ -298,7 +298,7 @@ vi.mock("@/lib/supabase", () => {
       throw new Error(`Unexpected table ${table}`);
     },
   };
-  return { getSupabase: () => supabase };
+  return { getClient: () => api };
 });
 
 vi.mock("@/lib/case-evidence-cleanup", () => ({

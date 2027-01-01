@@ -11,7 +11,7 @@ import { CaseAuditDossierPDF } from "@/components/dashboard/CaseAuditDossierPDF"
 import { CaseNoticeDraftPDF } from "@/components/dashboard/CaseNoticeDraftPDF";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import {
   removeCaseEvidenceObjects,
   scheduleCaseEvidenceCleanupRetry,
@@ -347,7 +347,7 @@ function formatCaseAuditReadinessSummary(
 export default function CasesPage() {
   const { lang = "de", t } = useLanguage();
   const { user } = useAuth();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -533,7 +533,7 @@ export default function CasesPage() {
       setEvidenceHistoryState("loading");
       const loadNoticeDrafts = async () => {
         try {
-          const result = await supabase
+          const result = await api
             .from("latest_case_notice_drafts")
             .select("*")
             .eq("user_id", user.id);
@@ -548,7 +548,7 @@ export default function CasesPage() {
           const loaded: CaseNoticeDispatch[] = [];
           let cursor: Pick<CaseNoticeDispatch, "dispatched_at" | "id"> | null = null;
           for (;;) {
-            let query = supabase
+            let query = api
               .from("case_notice_dispatches")
               .select("*")
               .eq("user_id", user.id)
@@ -578,7 +578,7 @@ export default function CasesPage() {
       };
       const loadActivityEvents = async () => {
         try {
-          const result = await supabase
+          const result = await api
             .from("case_activity_events")
             .select("id, user_id, case_id, evidence_id, event_type, source_name, source_mime_type, source_size_bytes, occurred_at")
             .eq("user_id", user.id)
@@ -595,7 +595,7 @@ export default function CasesPage() {
           const loaded: CaseNoticeDispatchEvidence[] = [];
           let cursor: Pick<CaseNoticeDispatchEvidence, "created_at" | "id"> | null = null;
           for (;;) {
-            let query = supabase.from("case_notice_dispatch_evidence")
+            let query = api.from("case_notice_dispatch_evidence")
               .select("*")
               .eq("user_id", user.id)
               .order("created_at", { ascending: false })
@@ -625,7 +625,7 @@ export default function CasesPage() {
           const loaded: CaseEvidence[] = [];
           let cursor: Pick<CaseEvidence, "created_at" | "id"> | null = null;
           for (;;) {
-            let query = supabase.from("case_evidence")
+            let query = api.from("case_evidence")
               .select("id, user_id, case_id, original_name, storage_path, mime_type, size_bytes, created_at")
               .eq("user_id", user.id)
               .order("created_at", { ascending: false })
@@ -655,12 +655,12 @@ export default function CasesPage() {
       // the additive readiness gates in their loading state.
       consumeAdditiveResultPromises(user);
       const [casesResult, protocolsResult] = await Promise.all([
-        supabase
+        api
           .from("cases")
           .select("*")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false }),
-        supabase
+        api
           .from("protocols")
           .select("id, case_id, status, finalized_at")
           .eq("user_id", user.id)
@@ -794,7 +794,7 @@ export default function CasesPage() {
       }
       setLoading(false);
     }
-  }, [user, supabase]);
+  }, [user, api]);
 
   const triggerCasesRefresh = useCallback(() => {
     const fetchId = ++latestFetchIdRef.current;
@@ -902,7 +902,7 @@ export default function CasesPage() {
       if (cleanupInFlight || disposed) return;
       cleanupInFlight = true;
       try {
-        const { data: cleanupJobs, error } = await supabase
+        const { data: cleanupJobs, error } = await api
           .from("case_evidence_cleanup_jobs")
           .select("case_id, storage_paths, pending_upload_paths")
           .eq("user_id", cleanupUserId);
@@ -910,7 +910,7 @@ export default function CasesPage() {
 
         for (const job of cleanupJobs ?? []) {
           if (Array.isArray(job.pending_upload_paths) && job.pending_upload_paths.length > 0) {
-            const { data: cleanupReady, error: reconciliationError } = await supabase.rpc(
+            const { data: cleanupReady, error: reconciliationError } = await api.rpc(
               "reconcile_case_evidence_cleanup_uploads",
               { target_case_id: job.case_id }
             );
@@ -920,8 +920,8 @@ export default function CasesPage() {
             const paths = Array.isArray(job.storage_paths)
               ? job.storage_paths.filter((path: unknown): path is string => typeof path === "string")
               : [];
-            await removeCaseEvidenceObjects(supabase.storage, paths);
-            const { data: completed, error: completionError } = await supabase.rpc(
+            await removeCaseEvidenceObjects(api.storage, paths);
+            const { data: completed, error: completionError } = await api.rpc(
               "complete_case_evidence_cleanup",
               { target_case_id: job.case_id }
             );
@@ -957,7 +957,7 @@ export default function CasesPage() {
       disposed = true;
       stopCleanupRetry();
     };
-  }, [supabase, user?.id]);
+  }, [api, user?.id]);
 
   useEffect(() => {
     filterStateRef.current = {
@@ -1600,7 +1600,7 @@ export default function CasesPage() {
     setDbCases((current) => applyChecklistState(current, updated));
 
     try {
-      const { data: persisted, error } = await supabase.rpc("set_case_checklist_item", {
+      const { data: persisted, error } = await api.rpc("set_case_checklist_item", {
         target_case_id: caseId,
         target_key: key,
         target_value: value,
@@ -1867,7 +1867,7 @@ export default function CasesPage() {
     };
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("protocols")
         .select("id, case_id, status, finalized_at, project_name, contractor, client, defect_description, signature_data")
         .eq("id", protocol.id)
@@ -2249,7 +2249,7 @@ export default function CasesPage() {
       && latestNoticeDraftByCaseRef.current[caseId]?.id === selectedDraft.id;
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("case_notice_dispatches")
         .insert({
           user_id: userId,
@@ -2335,7 +2335,7 @@ export default function CasesPage() {
       if (!saved || !requestIsCurrent() || saved.user_id !== userId || saved.case_id !== caseId
         || saved.dispatch_id !== dispatch.id) return false;
       if (!(caseEvidenceByCase[caseId] ?? []).some((record) => record.id === saved.evidence_id)) {
-        const { data: evidenceData, error: evidenceError } = await supabase.from("case_evidence")
+        const { data: evidenceData, error: evidenceError } = await api.from("case_evidence")
           .select("id, user_id, case_id, original_name, storage_path, mime_type, size_bytes, created_at")
           .eq("user_id", userId)
           .eq("case_id", caseId)
@@ -2370,7 +2370,7 @@ export default function CasesPage() {
       return true;
     };
     try {
-      const { data, error } = await supabase.from("case_notice_dispatch_evidence").insert({
+      const { data, error } = await api.from("case_notice_dispatch_evidence").insert({
         user_id: userId, case_id: caseId, dispatch_id: dispatch.id, evidence_id: evidenceId,
       }).select("*").single();
       if (error || !data) throw error ?? new Error("Evidence association was not confirmed");
@@ -2378,7 +2378,7 @@ export default function CasesPage() {
     } catch {
       let reconciled = false;
       try {
-        const { data, error } = await supabase.from("case_notice_dispatch_evidence")
+        const { data, error } = await api.from("case_notice_dispatch_evidence")
           .select("*")
           .eq("user_id", userId)
           .eq("dispatch_id", dispatch.id)
@@ -2435,7 +2435,7 @@ export default function CasesPage() {
       && noticeDraftRequestIdsRef.current[item.id] === requestId;
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("case_notice_drafts")
         .insert({ user_id: userId, case_id: item.id, ...payload })
         .select("*")
@@ -2499,7 +2499,7 @@ export default function CasesPage() {
     setSaving(true);
 
     try {
-      const { error } = await supabase.from("cases").insert({
+      const { error } = await api.from("cases").insert({
         user_id: user.id,
         project_name: formData.projectName,
         canton: formData.canton,
@@ -2550,7 +2550,7 @@ export default function CasesPage() {
     try {
       // Capture paths and delete under one parent-row lock so concurrent evidence
       // metadata inserts are either included or fail against the deleted case.
-      const { data: deletion, error } = await supabase.rpc("delete_case_with_evidence", {
+      const { data: deletion, error } = await api.rpc("delete_case_with_evidence", {
         target_case_id: caseId,
       });
       if (error || !deletion || deletion.deleted !== true || !Array.isArray(deletion.storage_paths)) {
@@ -2563,12 +2563,12 @@ export default function CasesPage() {
 
       if (cleanupReady) {
         try {
-          await removeCaseEvidenceObjects(supabase.storage, evidencePaths);
+          await removeCaseEvidenceObjects(api.storage, evidencePaths);
           // A concurrent durable retry may already have removed this job after
           // the same Storage cleanup. The RPC's false result then represents
           // idempotent success for this foreground path; only an RPC error means
           // cleanup acknowledgement itself failed.
-          const { error: cleanupCompletionError } = await supabase.rpc(
+          const { error: cleanupCompletionError } = await api.rpc(
             "complete_case_evidence_cleanup",
             { target_case_id: caseId }
           );
@@ -2679,7 +2679,7 @@ export default function CasesPage() {
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase.from("cases").update(payload).eq("id", caseId);
+      const { error } = await api.from("cases").update(payload).eq("id", caseId);
 
       if (error) {
         throw error;

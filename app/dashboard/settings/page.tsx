@@ -6,7 +6,7 @@ import { Shield, LogOut, Loader2, Check, User, AlertCircle } from "lucide-react"
 import PageHeader from "@/components/dashboard/PageHeader";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import { hasSettingsProfileChanges, normalizeSettingsProfileSnapshot } from "@/lib/settings";
 import type { TranslationKey } from "@/locales";
 
@@ -18,7 +18,7 @@ export default function Settings() {
   const { t } = useLanguage();
   const { user, logout } = useAuth();
   const accountId = user?.id ?? null;
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -50,6 +50,7 @@ export default function Settings() {
   const [passwordFeedback, setPasswordFeedback] = useState<PasswordFeedback | null>(null);
   const latestPasswordRef = useRef("");
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const currentPasswordRef = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => {
     if (currentAccountIdRef.current === accountId) return;
@@ -121,7 +122,7 @@ export default function Settings() {
       currentAccountIdRef.current === accountId &&
       loadGenerationRef.current === loadGeneration;
 
-    void supabase
+    void api
       .from("profiles")
       .select("full_name, company")
       .eq("id", accountId)
@@ -150,7 +151,7 @@ export default function Settings() {
         if (!isCurrentLoad()) return;
         setProfileError("settings-profile-load-error");
       });
-  }, [accountId, supabase]);
+  }, [accountId, api]);
 
   const ownsVisibleState = accountId !== null && stateOwnerAccountId === accountId;
   const visibleFullName = ownsVisibleState ? fullName : "";
@@ -192,7 +193,7 @@ export default function Settings() {
     setProfileError(null);
 
     try {
-      const { error } = await supabase
+      const { error } = await api
         .from("profiles")
         .update({ full_name: normalizedProfile.fullName, company: normalizedProfile.company })
         .eq("id", submittedAccountId);
@@ -255,7 +256,7 @@ export default function Settings() {
     setPasswordUpdated(false);
 
     try {
-      const { error } = await supabase.auth.updateUser({ password: submittedPassword });
+      const { error } = await api.auth.updateUser({ password: submittedPassword, currentPassword: currentPasswordRef.current?.value ?? "" });
       if (!isCurrentPasswordUpdate()) return;
 
       if (error) {
@@ -264,6 +265,7 @@ export default function Settings() {
       }
 
       if (latestPasswordRef.current === submittedPassword) {
+        if (currentPasswordRef.current) currentPasswordRef.current.value = "";
         latestPasswordRef.current = "";
         setPasswordUpdated(true);
         setNewPassword("");
@@ -413,6 +415,8 @@ export default function Settings() {
 
           <div className="max-w-sm space-y-4">
             <div>
+              <label htmlFor="current-password" className="block text-[11px] uppercase text-muted mb-1.5">{t("settings-current-password")}</label>
+              <input key={accountId} id="current-password" autoComplete="current-password" type="password" ref={currentPasswordRef} className="w-full bg-white/5 rounded-lg px-4 py-2 mb-4" />
               <label htmlFor="settings-new-password" className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-muted mb-1.5">
                 {t("settings-new-password")}
               </label>

@@ -9,7 +9,7 @@ import { useLanguage } from "@/context/LanguageContext";
 function RecoveryConfirmationContent() {
   const { t } = useLanguage();
   const searchParams = useSearchParams();
-  const confirmationId = searchParams.get("confirmation_id") ?? "";
+  const token = searchParams.get("token") ?? "";
 
   return (
     <div className="w-full max-w-sm p-8 rounded-2xl bg-white/[0.02] border border-white/[0.05] text-center">
@@ -20,10 +20,32 @@ function RecoveryConfirmationContent() {
         {t("recovery-confirm-title")}
       </h1>
       <p className="text-[13px] text-muted mb-6">{t("recovery-confirm-body")}</p>
-      <form action="/auth/recovery" method="post">
-        <input type="hidden" name="confirmation_id" value={confirmationId} />
+      <form
+        method="post"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!token) return;
+          const newPassword = new FormData(event.currentTarget).get("password");
+          const result = await fetch("/api/auth/reset-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, newPassword }),
+          }).catch(() => null);
+          window.location.replace(result?.ok ? "/login" : "/login?recovery_error=1");
+        }}
+      >
+        <input
+          type="password"
+          name="password"
+          required
+          minLength={6}
+          autoComplete="new-password"
+          className="w-full bg-white/5 rounded-lg px-4 py-2 mb-4"
+          aria-label={t("settings-new-password")}
+          placeholder={t("settings-new-password")}
+        />
         <button
-          disabled={!confirmationId}
+          disabled={!token}
           className="w-full bg-accent hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg shadow-lg shadow-accent/10 transition-all duration-200"
         >
           {t("recovery-confirm-button")}

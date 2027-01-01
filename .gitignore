@@ -51,3 +51,7 @@ USER.md
 BOOTSTRAP.md
 memory/
 .clawhub/
+
+.wrangler/
+.dev.vars*
+!.dev.vars.example

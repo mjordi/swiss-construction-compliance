@@ -39,8 +39,8 @@ vi.mock("@/components/dashboard/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({}),
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({}),
 }));
 
 import CasesPage from "@/app/dashboard/cases/page";

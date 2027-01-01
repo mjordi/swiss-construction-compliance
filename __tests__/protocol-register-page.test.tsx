@@ -122,7 +122,7 @@ vi.mock("@/context/LanguageContext", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ from: mocks.fromMock }) }));
+vi.mock("@/lib/client", () => ({ getClient: () => ({ from: mocks.fromMock }) }));
 vi.mock("@react-pdf/renderer", () => ({ pdf: mocks.pdfMock }));
 vi.mock("@/components/dashboard/AuditReportPDF", () => ({
   AuditReportPDF: (props: unknown) => <div data-testid="audit-pdf" data-props={JSON.stringify(props)} />,

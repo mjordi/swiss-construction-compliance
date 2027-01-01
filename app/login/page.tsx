@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import SiteHeader from "@/components/SiteHeader";
 import { getAuthFeedback, type AuthFeedback } from "@/lib/auth-feedback";
-import { CONFIG_ERROR_MESSAGE, getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import type { TranslationKey } from "@/locales";
 import {
   captureMarketingAttributionFromLocation,
@@ -27,8 +27,7 @@ export default function Login() {
   const [recoveryPending, setRecoveryPending] = useState(false);
   const { login, signUp } = useAuth();
   const { t } = useLanguage();
-  const supabase = useMemo(() => getSupabase(), []);
-  const supabaseConfigured = isSupabaseConfigured();
+  const api = useMemo(() => getClient(), []);
   const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL;
   const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
 
@@ -61,11 +60,6 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      if (!supabaseConfigured) {
-        setError(getAuthFeedback(CONFIG_ERROR_MESSAGE));
-        finishAuthRequest();
-        return;
-      }
 
       if (isSignUp) {
         if (!fullName.trim()) {
@@ -137,17 +131,13 @@ export default function Login() {
       setError({ kind: "translation", key: "login-recovery-email-required" });
       return;
     }
-    if (!supabaseConfigured) {
-      setError(getAuthFeedback(CONFIG_ERROR_MESSAGE));
-      return;
-    }
 
     recoveryInFlightRef.current = true;
     setRecoveryPending(true);
     try {
-      const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(
+      const { error: recoveryError } = await api.auth.resetPasswordForEmail(
         submittedEmail,
-        { redirectTo: `${window.location.origin}/auth/recovery` }
+        { redirectTo: `${window.location.origin}/auth/recovery/confirm` }
       );
       if (recoveryError) {
         setError({ kind: "translation", key: "login-recovery-error" });
@@ -254,7 +244,7 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={handlePasswordRecovery}
-                    disabled={isLoading || recoveryPending || !supabaseConfigured}
+                    disabled={isLoading || recoveryPending}
                     className="text-[12px] font-medium text-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {recoveryPending ? t("login-recovery-sending") : t("login-forgot-password")}
@@ -262,11 +252,6 @@ export default function Login() {
                 </div>
               )}
 
-              {!supabaseConfigured && (
-                <div className="text-red-400 text-[13px] bg-red-400/[0.06] border border-red-400/15 rounded-lg px-4 py-2.5">
-                  {t("login-error-config")}
-                </div>
-              )}
 
               {errorMessage && (
                 <div className="text-red-400 text-[13px] bg-red-400/[0.06] border border-red-400/15 rounded-lg px-4 py-2.5">
@@ -281,7 +266,7 @@ export default function Login() {
               )}
 
               <button
-                disabled={isLoading || recoveryPending || !supabaseConfigured}
+                disabled={isLoading || recoveryPending}
                 className="w-full bg-accent hover:bg-accent/90 text-white font-semibold py-2.5 rounded-lg shadow-lg shadow-accent/10 transition-all duration-200 flex items-center justify-center gap-2 mt-1 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
@@ -310,7 +295,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={handleDemoLogin}
-                  disabled={isLoading || recoveryPending || !supabaseConfigured}
+                  disabled={isLoading || recoveryPending}
                   className="w-full bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] hover:border-accent/30 text-muted hover:text-cream font-semibold py-2.5 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <FlaskConical className="w-4 h-4" />

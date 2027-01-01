@@ -78,8 +78,8 @@ const cases = [
   { id: "active", user_id: "user-1", project_name: "Active Case", canton: "ZH", contract_date: "2026-01-01", discovery_date: "2026-02-01", checklist: {}, status: "active", created_at: "2026-01-01", updated_at: "2026-08-01" },
   { id: "archived", user_id: "user-1", project_name: "Archived Case", canton: "BE", contract_date: "2026-01-01", discovery_date: "2026-02-01", checklist: {}, status: "archived", created_at: "2026-01-01", updated_at: "2026-07-01" },
 ];
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     rpc: async () => {
       const [caseResult, protocolResult] = await Promise.all([caseLoadMock(), protocolLoadMock()]);
       const error = caseResult.error ?? protocolResult.error;

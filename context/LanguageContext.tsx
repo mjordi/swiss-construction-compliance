@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, ReactNode } from "react";
 import { de, fr, it, en, SUPPORTED_LANGUAGES } from "@/locales";
 import type { TranslationKey } from "@/locales";
 
@@ -37,10 +37,16 @@ function getInitialLanguage(): Language {
   return "de";
 }
 
+const subscribe = () => () => {};
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Language>(getInitialLanguage);
+  // Hydrate the German static export before applying browser preferences.
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  const [preference, setLang] = useState<Language>(getInitialLanguage);
+  const lang = hydrated ? preference : "de";
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.lang = lang;
     window.localStorage.setItem(STORAGE_KEY, lang);
 
@@ -52,7 +58,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
 
     window.history.replaceState({}, "", url);
-  }, [lang]);
+  }, [hydrated, lang]);
 
   const t = useMemo(
     () =>

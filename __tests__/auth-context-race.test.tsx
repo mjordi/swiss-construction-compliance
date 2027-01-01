@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import type { Session, User } from "@/lib/client";
 
 const mocks = vi.hoisted(() => ({
-  getSupabase: vi.fn(),
+  getClient: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: mocks.getSupabase,
+vi.mock("@/lib/client", () => ({
+  getClient: mocks.getClient,
 }));
 
 import { AuthProvider, useAuth } from "@/context/AuthContext";
@@ -104,9 +104,9 @@ function createHarness(
   });
 
   if (options.freshClientOnEveryFactoryCall) {
-    mocks.getSupabase.mockImplementation(makeClient);
+    mocks.getClient.mockImplementation(makeClient);
   } else {
-    mocks.getSupabase.mockReturnValue(makeClient());
+    mocks.getClient.mockReturnValue(makeClient());
   }
 
   return {
@@ -139,7 +139,7 @@ async function emitAuth(harness: Harness, session: Session | null) {
 }
 
 beforeEach(() => {
-  mocks.getSupabase.mockReset();
+  mocks.getClient.mockReset();
 });
 
 describe("AuthProvider async session consistency", () => {
@@ -359,7 +359,7 @@ describe("AuthProvider async session consistency", () => {
     );
 
     await act(async () => undefined);
-    expect(mocks.getSupabase).toHaveBeenCalledTimes(1);
+    expect(mocks.getClient).toHaveBeenCalledTimes(1);
     expect(harness.getSession).toHaveBeenCalledTimes(1);
     expect(harness.onAuthStateChange).toHaveBeenCalledTimes(1);
   });

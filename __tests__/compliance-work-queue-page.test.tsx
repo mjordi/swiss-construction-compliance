@@ -15,11 +15,11 @@ const ownedGrantsRpcMock = vi.fn();
 const sharedOwnersRpcMock = vi.fn();
 const grantRpcMock = vi.fn();
 const revokeRpcMock = vi.fn();
-const getSupabaseMock = vi.fn(() => ({ rpc: rpcMock }));
+const getClientMock = vi.fn(() => ({ rpc: rpcMock }));
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("@/context/LanguageContext", () => ({ useLanguage: () => languageState }));
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => getSupabaseMock() }));
+vi.mock("@/lib/client", () => ({ getClient: () => getClientMock() }));
 
 import ComplianceWorkQueuePage from "@/app/dashboard/work/page";
 
@@ -92,7 +92,7 @@ describe("owner compliance work queue page", () => {
       if (name === "revoke_compliance_queue_access") return revokeRpcMock(args);
       throw new Error(`Unexpected RPC: ${name}`);
     });
-    getSupabaseMock.mockClear();
+    getClientMock.mockClear();
   });
 
   afterEach(() => vi.useRealTimers());
@@ -117,7 +117,7 @@ describe("owner compliance work queue page", () => {
     expect(screen.getByText("Lake House")).toBeTruthy();
     expect(snapshotRpcMock).toHaveBeenCalledTimes(1);
     expect(rpcMock).toHaveBeenCalledWith("get_compliance_work_queue_snapshot", { target_owner_id: "owner-1" });
-    expect(getSupabaseMock).toHaveBeenCalledTimes(1);
+    expect(getClientMock).toHaveBeenCalledTimes(1);
 
     const links = screen.getAllByRole("link", { name: "work-open-case" });
     expect(links[0].getAttribute("href")).toBe("/dashboard/cases?case=case-1");
@@ -315,11 +315,11 @@ describe("owner compliance work queue page", () => {
     const first = render(<ComplianceWorkQueuePage />);
     expect(await screen.findByText("work-empty-title")).toBeTruthy();
     first.rerender(<ComplianceWorkQueuePage />);
-    expect(getSupabaseMock).toHaveBeenCalledTimes(1);
+    expect(getClientMock).toHaveBeenCalledTimes(1);
     first.unmount();
 
     render(<ComplianceWorkQueuePage />);
-    await waitFor(() => expect(getSupabaseMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getClientMock).toHaveBeenCalledTimes(2));
   });
 
   it("reloads the queue when the Swiss legal calendar day changes", async () => {

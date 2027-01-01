@@ -24,7 +24,7 @@ import {
 import PageHeader from "@/components/dashboard/PageHeader";
 import type { TranslationKey } from "@/locales";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import {
   buildCaseDeadlinePortfolio,
   CASE_DEADLINE_PORTFOLIO_PAGE_SIZE,
@@ -137,7 +137,7 @@ function formatReminderSummary(
 export default function DeadlinesPage() {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const [contractDate, setContractDate] = useState("");
   const [acceptanceDate, setAcceptanceDate] = useState("");
   const [discoveryDate, setDiscoveryDate] = useState("");
@@ -174,7 +174,7 @@ export default function DeadlinesPage() {
     let afterId: string | null = null;
     for (;;) {
       if (!requestIsCurrent()) return null;
-      let query = supabase
+      let query = api
         .from("cases")
         .select("id, project_name, contract_date, discovery_date, acceptance_date, status")
         .eq("user_id", ownerId);
@@ -190,7 +190,7 @@ export default function DeadlinesPage() {
       if (page.length < CASE_DEADLINE_PORTFOLIO_PAGE_SIZE) return sources;
       afterId = page[page.length - 1].id;
     }
-  }, [supabase]);
+  }, [api]);
 
   const loadPortfolio = useCallback(async () => {
     const ownerId = user?.id ?? null;

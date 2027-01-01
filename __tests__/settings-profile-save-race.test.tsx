@@ -61,8 +61,8 @@ vi.mock("@/components/dashboard/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/lib/supabase", () => {
-  let supabase: {
+vi.mock("@/lib/client", () => {
+  let api: {
     from: () => {
       select: () => { eq: () => { maybeSingle: () => Promise<{ data: { full_name: string; company: string }; error: null }> } };
       update: () => { eq: typeof profileUpdateEqMock };
@@ -71,8 +71,8 @@ vi.mock("@/lib/supabase", () => {
   } | null = null;
 
   return {
-    getSupabase: () => {
-      supabase ??= {
+    getClient: () => {
+      api ??= {
         from: () => ({
           select: () => ({
             eq: () => ({
@@ -91,7 +91,7 @@ vi.mock("@/lib/supabase", () => {
         },
       };
 
-      return supabase;
+      return api;
     },
   };
 });

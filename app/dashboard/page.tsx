@@ -17,7 +17,7 @@ import { buildProtocolDefectDescription, buildWizardDraft, getProtocolFinalizeRe
 import { buildFinalizedProtocolReport, type FinalizedProtocolReport } from "@/lib/protocol-report";
 import { buildCaseVaultHref } from "@/lib/vault";
 import { useAuth } from "@/context/AuthContext";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import type { Case } from "@/lib/database.types";
 import { toComplianceCaseViewModel, type CaseDeadlineStatus, type ComplianceCaseViewModel } from "@/lib/case-timeline";
 import { selectDashboardPriorityCases } from "@/lib/dashboard-action-cockpit";
@@ -82,7 +82,7 @@ export default function Dashboard() {
   const skipNextDraftPersistRef = useRef(false);
   const { t } = useLanguage();
   const { user } = useAuth();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -269,7 +269,7 @@ export default function Dashboard() {
 
     (async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await api
           .from("cases")
           .select("*")
           .eq("user_id", user.id)
@@ -301,7 +301,7 @@ export default function Dashboard() {
     })();
 
     return () => { cancelled = true; };
-  }, [user, supabase]);
+  }, [user, api]);
 
   // Fetch user's cases for the case selector
   useEffect(() => refreshUserCases(), [refreshUserCases]);
@@ -497,13 +497,13 @@ export default function Dashboard() {
     try {
       const signatureData = sigPad ? sigPad.toDataURL() : null;
 
-      // Save protocol to Supabase
+      // Save protocol to D1
       if (user) {
         const protocolDefectDescription = buildProtocolDefectDescription(
           defectDescription,
           noDefectsConfirmed
         );
-        const { error: protocolError } = await supabase.from("protocols").insert({
+        const { error: protocolError } = await api.from("protocols").insert({
           user_id: user.id,
           case_id: effectiveSelectedCaseId,
           project_name: projectData.name,
@@ -522,7 +522,7 @@ export default function Dashboard() {
         // this stale tab cannot replace checklist fields updated concurrently.
         if (effectiveSelectedCaseId) {
           try {
-            const { error: caseUpdateError } = await supabase.rpc("set_case_checklist_item", {
+            const { error: caseUpdateError } = await api.rpc("set_case_checklist_item", {
               target_case_id: effectiveSelectedCaseId,
               target_key: "defectDocumented",
               target_value: true,

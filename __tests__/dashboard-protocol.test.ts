@@ -32,8 +32,8 @@ vi.mock("@/context/LanguageContext", () => ({
   useLanguage: () => ({ lang: "en", t: (key: string) => key }),
 }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { id: "user-1" } }) }));
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     from: (table: string) => table === "protocols"
       ? { insert: dashboardMocks.insert }
       : {

@@ -115,7 +115,7 @@ const supabaseMock = {
     throw new Error(`Unexpected table ${table}`);
   },
 };
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => supabaseMock }));
+vi.mock("@/lib/client", () => ({ getClient: () => supabaseMock }));
 
 import TechVault from "@/app/dashboard/vault/page";
 

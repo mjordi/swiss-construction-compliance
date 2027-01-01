@@ -146,8 +146,8 @@ vi.mock("@/lib/case-timeline", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     rpc: async () => {
       const error = casesSelectError ?? protocolsSelectError;
       return {

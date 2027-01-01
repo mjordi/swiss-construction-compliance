@@ -83,7 +83,7 @@ const supabaseMock = {
   },
 };
 
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => supabaseMock }));
+vi.mock("@/lib/client", () => ({ getClient: () => supabaseMock }));
 vi.mock("@/context/LanguageContext", () => ({
   useLanguage: () => ({ lang: "en", t: (key: string) => key }),
 }));

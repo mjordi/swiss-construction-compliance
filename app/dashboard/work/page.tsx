@@ -5,7 +5,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import { AlertCircle, BriefcaseBusiness, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import {
   buildComplianceWorkQueueResult,
   type ComplianceWorkQueuePriority,
@@ -106,7 +106,7 @@ function localizedDeadlineDay(deadlineDay: string, lang: string): string {
 export default function ComplianceWorkQueuePage() {
   const { user } = useAuth();
   const { t, lang } = useLanguage();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const ownerId = user?.id ?? null;
 
   const [rows, setRows] = useState<ComplianceWorkQueueRow[]>([]);
@@ -176,7 +176,7 @@ export default function ComplianceWorkQueuePage() {
     };
 
     const ownedPromise = (async () => {
-      const { data, error: rpcError }: RpcResponse = await supabase.rpc("list_owned_compliance_queue_grants");
+      const { data, error: rpcError }: RpcResponse = await api.rpc("list_owned_compliance_queue_grants");
       if (rpcError) throw rpcError;
       const parsed = parseOwnedComplianceQueueGrants(data);
       if (!Array.isArray(data) || parsed.length !== data.length) {
@@ -196,7 +196,7 @@ export default function ComplianceWorkQueuePage() {
       });
 
     const sharedPromise = (async () => {
-      const { data, error: rpcError }: RpcResponse = await supabase.rpc("list_shared_compliance_queue_owners");
+      const { data, error: rpcError }: RpcResponse = await api.rpc("list_shared_compliance_queue_owners");
       if (rpcError) throw rpcError;
       const parsed = parseSharedComplianceQueueOwners(data);
       if (!Array.isArray(data) || parsed.length !== data.length) {
@@ -210,7 +210,7 @@ export default function ComplianceWorkQueuePage() {
       .catch(() => applyIfCurrent(() => setAccessErrorOwnerId(accountId)));
 
     await Promise.all([ownedPromise, sharedPromise]);
-  }, [supabase]);
+  }, [api]);
 
   useEffect(() => {
     setOwnedGrants([]);
@@ -237,7 +237,7 @@ export default function ComplianceWorkQueuePage() {
     }
 
     try {
-      const { data, error: rpcError } = await supabase.rpc("get_compliance_work_queue_snapshot", {
+      const { data, error: rpcError } = await api.rpc("get_compliance_work_queue_snapshot", {
         target_owner_id: selectedOwnerId,
       });
       if (rpcError) throw rpcError;
@@ -269,7 +269,7 @@ export default function ComplianceWorkQueuePage() {
       setLoadedTarget(null);
       setError({ accountId, ownerId: selectedOwnerId, key: "work-error" });
     }
-  }, [supabase, targetOwnerId]);
+  }, [api, targetOwnerId]);
 
   useEffect(() => {
     void load();
@@ -305,7 +305,7 @@ export default function ComplianceWorkQueuePage() {
     setPendingMutation({ accountId, kind: "grant" });
     setFeedback(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc("grant_compliance_queue_access", {
+      const { data, error: rpcError } = await api.rpc("grant_compliance_queue_access", {
         target_collaborator_email: email,
       });
       if (rpcError) throw rpcError;
@@ -336,7 +336,7 @@ export default function ComplianceWorkQueuePage() {
     setPendingMutation({ accountId, kind: "revoke", id: grant.collaboratorId });
     setFeedback(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc("revoke_compliance_queue_access", {
+      const { data, error: rpcError } = await api.rpc("revoke_compliance_queue_access", {
         target_collaborator_id: grant.collaboratorId,
       });
       if (rpcError || data !== true) throw rpcError ?? new Error("unconfirmed revoke");

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+export const dynamic = "force-static";
 
 export const alt = "BauCompliance.ch – Digitale Abnahme & Mängelrüge Frist 2026";
 export const size = {

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => {
   const profilesMaybeSingleMock = vi.fn(() =>
     Promise.resolve({ data: { full_name: "Max Muster", company: "Bau AG" }, error: null })
   );
-  const getSupabaseMock = vi.fn(() => ({
+  const getClientMock = vi.fn(() => ({
     from: (table: string) => {
       if (table === "cases") {
         return {
@@ -49,7 +49,7 @@ const mocks = vi.hoisted(() => {
   }));
   const user = { id: "user-1", name: "Max Muster", email: "max@example.test" };
 
-  return { casesOrderMock, getSupabaseMock, profilesMaybeSingleMock, user };
+  return { casesOrderMock, getClientMock, profilesMaybeSingleMock, user };
 });
 
 const routerMock = { replace: vi.fn() };
@@ -146,8 +146,8 @@ vi.mock("@/lib/legal-utils", () => ({
   getMillisecondsUntilNextSwissCalendarDay: () => 3_600_000,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: mocks.getSupabaseMock,
+vi.mock("@/lib/client", () => ({
+  getClient: mocks.getClientMock,
 }));
 
 import DashboardPage from "@/app/dashboard/page";
@@ -155,7 +155,7 @@ import SettingsPage from "@/app/dashboard/settings/page";
 
 beforeEach(() => {
   mocks.casesOrderMock.mockClear();
-  mocks.getSupabaseMock.mockClear();
+  mocks.getClientMock.mockClear();
   mocks.profilesMaybeSingleMock.mockClear();
   window.localStorage.clear();
   HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
@@ -168,14 +168,14 @@ describe("dashboard Supabase client identity", () => {
     const { rerender } = render(<DashboardPage />);
 
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.casesOrderMock).toHaveBeenCalledTimes(1);
     });
 
     rerender(<DashboardPage />);
 
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.casesOrderMock).toHaveBeenCalledTimes(1);
     });
   });
@@ -187,14 +187,14 @@ describe("settings Supabase client identity", () => {
 
     expect(await screen.findByDisplayValue("Max Muster")).toBeTruthy();
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.profilesMaybeSingleMock).toHaveBeenCalledTimes(1);
     });
 
     rerender(<SettingsPage />);
 
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.profilesMaybeSingleMock).toHaveBeenCalledTimes(1);
     });
   });

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => {
   const user = { id: "user-1" };
   const casesOrderMock = vi.fn(() => Promise.resolve({ data: [], error: null }));
   const protocolsNotMock = vi.fn(() => Promise.resolve({ data: [], error: null }));
-  const getSupabaseMock = vi.fn(() => ({
+  const getClientMock = vi.fn(() => ({
     from: (table: string) => {
       if (table === "cases") {
         return {
@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => {
     },
   }));
 
-  return { casesOrderMock, getSupabaseMock, protocolsNotMock, user };
+  return { casesOrderMock, getClientMock, protocolsNotMock, user };
 });
 
 vi.mock("next/navigation", () => ({
@@ -81,8 +81,8 @@ vi.mock("@/lib/case-timeline", () => ({
   isDeadlineReminderIcsExportEligible: () => false,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: mocks.getSupabaseMock,
+vi.mock("@/lib/client", () => ({
+  getClient: mocks.getClientMock,
 }));
 
 import CasesPage from "@/app/dashboard/cases/page";
@@ -93,7 +93,7 @@ describe("CasesPage Supabase client identity", () => {
 
     expect(await screen.findByText("cases-no-cases")).toBeTruthy();
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.casesOrderMock).toHaveBeenCalledTimes(1);
       expect(mocks.protocolsNotMock).toHaveBeenCalledTimes(1);
     });
@@ -101,7 +101,7 @@ describe("CasesPage Supabase client identity", () => {
     rerender(<CasesPage />);
 
     await waitFor(() => {
-      expect(mocks.getSupabaseMock).toHaveBeenCalledTimes(1);
+      expect(mocks.getClientMock).toHaveBeenCalledTimes(1);
       expect(mocks.casesOrderMock).toHaveBeenCalledTimes(1);
       expect(mocks.protocolsNotMock).toHaveBeenCalledTimes(1);
     });

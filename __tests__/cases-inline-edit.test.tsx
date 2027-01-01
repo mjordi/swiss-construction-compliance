@@ -185,7 +185,7 @@ vi.mock("@/lib/case-timeline", () => ({
   isDeadlineReminderIcsExportEligible: () => false,
 }));
 
-vi.mock("@/lib/supabase", () => {
+vi.mock("@/lib/client", () => {
   const supabaseMock = {
     rpc: async (
       name: string,
@@ -294,7 +294,7 @@ vi.mock("@/lib/supabase", () => {
   };
 
   return {
-    getSupabase: () => supabaseMock,
+    getClient: () => supabaseMock,
   };
 });
 

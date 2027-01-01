@@ -79,8 +79,8 @@ vi.mock("@/components/dashboard/PageHeader", () => ({
   ),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
@@ -181,7 +181,7 @@ describe("settings password feedback", () => {
     fireEvent.change(passwordInput, { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Passwort aktualisieren" }));
 
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: "123456" }));
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: "123456", currentPassword: "" }));
 
     fireEvent.change(passwordInput, { target: { value: "newer-password" } });
 

@@ -176,8 +176,8 @@ vi.mock("@/lib/case-timeline", () => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => supabaseMock,
+vi.mock("@/lib/client", () => ({
+  getClient: () => supabaseMock,
 }));
 
 import DashboardPage from "@/app/dashboard/page";

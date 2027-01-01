@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => ({
   passwordUpdateInvocations: vi.fn(),
   logout: vi.fn(),
   replace: vi.fn(),
-  getSupabase: vi.fn(),
+  getClient: vi.fn(),
   searchParamString: "",
 }));
 
@@ -80,8 +80,8 @@ vi.mock("@/components/dashboard/PageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: mocks.getSupabase,
+vi.mock("@/lib/client", () => ({
+  getClient: mocks.getClient,
 }));
 
 import SettingsPage from "@/app/dashboard/settings/page";
@@ -132,10 +132,10 @@ beforeEach(() => {
   mocks.passwordUpdateInvocations.mockReset();
   mocks.logout.mockReset();
   mocks.replace.mockReset();
-  mocks.getSupabase.mockReset();
+  mocks.getClient.mockReset();
   mocks.searchParamString = "";
 
-  mocks.getSupabase.mockReturnValue({
+  mocks.getClient.mockReturnValue({
     from: (table: string) => {
       if (table !== "profiles") throw new Error(`Unexpected table: ${table}`);
       return {
@@ -354,7 +354,7 @@ describe("Settings account transitions", () => {
       company: "A AG",
     });
     expect(mocks.passwordUpdateInvocations).toHaveBeenCalledTimes(1);
-    expect(mocks.passwordUpdateInvocations).toHaveBeenCalledWith({ password: "alice-password" });
+    expect(mocks.passwordUpdateInvocations).toHaveBeenCalledWith({ password: "alice-password", currentPassword: "" });
     expect(screen.getByRole("button", { name: "Save" }).getAttribute("disabled")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Update password" }).getAttribute("disabled")).not.toBeNull();
 

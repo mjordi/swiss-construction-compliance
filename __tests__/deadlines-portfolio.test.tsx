@@ -62,7 +62,7 @@ vi.mock("@/context/LanguageContext", () => ({
 vi.mock("@/components/dashboard/PageHeader", () => ({
   default: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
-vi.mock("@/lib/supabase", () => ({ getSupabase: () => supabaseMock }));
+vi.mock("@/lib/client", () => ({ getClient: () => supabaseMock }));
 vi.mock("@/lib/case-deadline-portfolio", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/case-deadline-portfolio")>();
   portfolioMocks.generateICS.mockImplementation(actual.generateCaseDeadlinePortfolioICS);

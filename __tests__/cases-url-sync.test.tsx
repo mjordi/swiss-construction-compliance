@@ -104,8 +104,8 @@ vi.mock("@/lib/case-timeline", () => ({
   isDeadlineReminderIcsExportEligible: () => false,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     from: (table: string) => {
       if (table === "cases") {
         return {

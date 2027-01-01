@@ -12,7 +12,7 @@ import {
   type CaseEvidenceValidationError,
 } from "@/lib/case-evidence";
 import type { CaseActivityEvent, CaseEvidence } from "@/lib/database.types";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import type { TranslationKey } from "@/locales";
 
 interface CaseEvidencePanelProps {
@@ -53,7 +53,7 @@ export default function CaseEvidencePanel({
   onChecklistUpdated,
 }: CaseEvidencePanelProps) {
   const { lang, t } = useLanguage();
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const [expanded, setExpanded] = useState(false);
   const [evidence, setEvidence] = useState<CaseEvidence[]>([]);
   const [activity, setActivity] = useState<CaseActivityEvent[]>([]);
@@ -106,7 +106,7 @@ export default function CaseEvidencePanel({
     setActivityError(false);
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("case_activity_events")
         .select("*")
         .eq("user_id", userId)
@@ -122,7 +122,7 @@ export default function CaseEvidencePanel({
       setActivityLoading(false);
       setActivityError(true);
     }
-  }, [caseId, supabase, userId]);
+  }, [caseId, api, userId]);
 
   const loadEvidence = useCallback(async () => {
     if (loadPendingRef.current) return;
@@ -133,14 +133,14 @@ export default function CaseEvidencePanel({
     setActivityError(false);
 
     try {
-      const { data: pendingUploads, error: pendingUploadsError } = await supabase
+      const { data: pendingUploads, error: pendingUploadsError } = await api
         .from("case_evidence_upload_jobs")
         .select("storage_path")
         .eq("user_id", userId)
         .eq("case_id", caseId);
       if (pendingUploadsError) throw pendingUploadsError;
       if ((pendingUploads ?? []).length > 0) {
-        const { data: reconciled, error: reconciliationError } = await supabase.rpc(
+        const { data: reconciled, error: reconciliationError } = await api.rpc(
           "reconcile_case_evidence_uploads",
           { target_case_id: caseId }
         );
@@ -150,7 +150,7 @@ export default function CaseEvidencePanel({
         }
       }
 
-      const { data, error } = await supabase
+      const { data, error } = await api
         .from("case_evidence")
         .select("*")
         .eq("user_id", userId)
@@ -169,7 +169,7 @@ export default function CaseEvidencePanel({
       if (requestId === loadRequestRef.current) loadPendingRef.current = false;
       if (mountedRef.current && requestId === loadRequestRef.current) setLoading(false);
     }
-  }, [caseId, loadActivity, onChecklistUpdated, supabase, userId]);
+  }, [caseId, loadActivity, onChecklistUpdated, api, userId]);
 
   const toggleExpanded = useCallback(() => {
     if (expanded) {
@@ -226,19 +226,19 @@ export default function CaseEvidencePanel({
         mime_type: file.type,
         size_bytes: file.size,
       };
-      const { error: uploadJobError } = await supabase.from("case_evidence_upload_jobs").insert(uploadJob);
+      const { error: uploadJobError } = await api.from("case_evidence_upload_jobs").insert(uploadJob);
       if (uploadJobError) throw uploadJobError;
 
       const clearUploadJob = async () => {
         try {
-          await supabase.from("case_evidence_upload_jobs").delete().eq("storage_path", storagePath);
+          await api.from("case_evidence_upload_jobs").delete().eq("storage_path", storagePath);
         } catch {
           // Retaining a completed intent is safe; a later reconciliation removes it.
         }
       };
       const markUploadCompleted = async () => {
         try {
-          const { data, error } = await supabase.rpc("mark_case_evidence_upload_completed", {
+          const { data, error } = await api.rpc("mark_case_evidence_upload_completed", {
             target_storage_path: storagePath,
           });
           return !error && data === true;
@@ -247,7 +247,7 @@ export default function CaseEvidencePanel({
           return false;
         }
       };
-      const bucket = supabase.storage.from(CASE_EVIDENCE_BUCKET);
+      const bucket = api.storage.from(CASE_EVIDENCE_BUCKET);
       const removeUploadedObject = async () => {
         for (let attempt = 0; attempt < 2; attempt += 1) {
           try {
@@ -310,7 +310,7 @@ export default function CaseEvidencePanel({
       let metadata: CaseEvidence;
       let insertOutcomeAmbiguous = false;
       try {
-        const insertRequest = supabase
+        const insertRequest = api
           .from("case_evidence")
           .insert({
             user_id: userId,
@@ -335,14 +335,14 @@ export default function CaseEvidencePanel({
         if (error || !data) throw error ?? new Error("Evidence metadata was not returned");
         metadata = data as CaseEvidence;
       } catch (metadataError) {
-        // An insert request can reject after PostgREST has committed it. Reconcile by
+        // An insert request can reject after D1 has committed it. Reconcile by
         // the unique path before removing the object so a committed row never points
         // at a file deleted during an ambiguous transport failure.
         let persistedMetadata: CaseEvidence | null = null;
         const reconciliationAttempts = insertOutcomeAmbiguous ? 3 : 1;
         for (let attempt = 0; attempt < reconciliationAttempts; attempt += 1) {
           try {
-            const { data, error: reconciliationError } = await supabase
+            const { data, error: reconciliationError } = await api
               .from("case_evidence")
               .select("*")
               .eq("storage_path", storagePath)
@@ -386,7 +386,7 @@ export default function CaseEvidencePanel({
       }
 
       try {
-        const { data: checklistConfirmation, error: checklistError } = await supabase.rpc(
+        const { data: checklistConfirmation, error: checklistError } = await api.rpc(
           "mark_case_evidence_attached",
           { target_case_id: caseId }
         );
@@ -410,7 +410,7 @@ export default function CaseEvidencePanel({
         setUploading(false);
       }
     }
-  }, [caseId, loadActivity, onChecklistUpdated, readOnly, supabase, userId]);
+  }, [caseId, loadActivity, onChecklistUpdated, readOnly, api, userId]);
 
   const handleDownload = useCallback(async (item: CaseEvidence) => {
     if (downloadPendingRef.current.has(item.storage_path)) return;
@@ -422,7 +422,7 @@ export default function CaseEvidencePanel({
     const safeOriginalName = sanitizeCaseEvidenceDownloadName(item.original_name);
 
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await api.storage
         .from(CASE_EVIDENCE_BUCKET)
         .createSignedUrl(item.storage_path, 60, { download: safeOriginalName });
       if (error || !data?.signedUrl) throw error ?? new Error("Signed URL missing");
@@ -440,7 +440,7 @@ export default function CaseEvidencePanel({
         setDownloadingPaths((current) => current.filter((path) => path !== item.storage_path));
       }
     }
-  }, [supabase]);
+  }, [api]);
 
   return (
     <section className="pointer-events-auto relative z-20 mt-3 border-t border-white/10 pt-3" aria-label={`${t("vault-evidence-title")} ${caseName}`}>

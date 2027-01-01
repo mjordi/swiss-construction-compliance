@@ -10,9 +10,9 @@ import {
   useRef,
   ReactNode,
 } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { getClient } from "@/lib/client";
 import { getPostLoginRedirect } from "@/lib/auth-redirect";
-import type { User, AuthError, Session } from "@supabase/supabase-js";
+import type { User, AuthError, Session } from "@/lib/client";
 import type { MarketingAttribution } from "@/lib/marketing-attribution";
 
 interface AuthContextType {
@@ -35,16 +35,16 @@ function mapUser(user: User | null, fullName?: string): AuthContextType["user"] 
   return {
     id: user.id,
     email: user.email ?? "",
-    name: fullName ?? user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "",
+    name: fullName ?? user.name ?? user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "",
   };
 }
 
 async function resolveProfileName(
-  supabase: ReturnType<typeof getSupabase>,
+  api: ReturnType<typeof getClient>,
   userId: string
 ): Promise<string | undefined> {
   try {
-    const res: { data: { full_name: string | null } | null } = await supabase
+    const res: { data: { full_name: string | null } | null } = await api
       .from("profiles")
       .select("full_name")
       .eq("id", userId)
@@ -58,7 +58,7 @@ async function resolveProfileName(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthContextType["user"]>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const supabase = useMemo(() => getSupabase(), []);
+  const api = useMemo(() => getClient(), []);
   const mountedRef = useRef(true);
   const authEventVersionRef = useRef(0);
   const profileRequestVersionRef = useRef(0);
@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsLoading(false);
       }
 
-      const fullName = await resolveProfileName(supabase, session.user.id);
+      const fullName = await resolveProfileName(api, session.user.id);
       if (
         mountedRef.current &&
         profileRequestVersion === profileRequestVersionRef.current
@@ -89,14 +89,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(mapUser(session.user, fullName));
       }
     },
-    [supabase]
+    [api]
   );
 
   useEffect(() => {
     mountedRef.current = true;
     const initialAuthEventVersion = authEventVersionRef.current;
 
-    supabase.auth
+    api.auth
       .getSession()
       .then((result: { data: { session: Session | null } }) => {
         if (
@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event: string, session: Session | null) => {
+    } = api.auth.onAuthStateChange((_event: string, session: Session | null) => {
       authEventVersionRef.current += 1;
       void syncSession(session);
     });
@@ -128,11 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profileRequestVersionRef.current += 1;
       subscription.unsubscribe();
     };
-  }, [supabase, syncSession]);
+  }, [api, syncSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await api.auth.signInWithPassword({ email, password });
       if (!error && data.session) {
         // Full page reload ensures dashboard gets a clean auth state —
         // router.push can hang during client-side transitions.
@@ -140,30 +140,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return { error };
     },
-    [supabase]
+    [api]
   );
 
   const signUp = useCallback(
     async (email: string, password: string, fullName: string, attribution?: MarketingAttribution | null) => {
-      const { error } = await supabase.auth.signUp({
+      const { error } = await api.auth.signUp({
         email,
         password,
         options: { data: { full_name: fullName, ...(attribution ?? {}) } },
       });
       return { error };
     },
-    [supabase]
+    [api]
   );
 
   const logout = useCallback(async () => {
     profileRequestVersionRef.current += 1;
-    await supabase.auth.signOut();
+    await api.auth.signOut();
     if (mountedRef.current) {
       setUser(null);
     }
-    // Full reload to clear all client state and Supabase session
-    window.location.href = "/login";
-  }, [supabase]);
+    // Full reload to clear all client state and session
+    window.location.replace("/login");
+  }, [api]);
 
   return (
     <AuthContext.Provider value={{ user, login, signUp, logout, isLoading }}>

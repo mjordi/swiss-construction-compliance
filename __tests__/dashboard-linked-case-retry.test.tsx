@@ -201,8 +201,8 @@ vi.mock("@/lib/legal-utils", () => ({
   getMillisecondsUntilNextSwissCalendarDay: () => 3_600_000,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => supabaseMock,
+vi.mock("@/lib/client", () => ({
+  getClient: () => supabaseMock,
 }));
 
 import DashboardPage from "@/app/dashboard/page";

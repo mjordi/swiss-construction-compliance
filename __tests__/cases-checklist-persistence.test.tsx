@@ -174,8 +174,8 @@ vi.mock("@/lib/case-timeline", () => ({
   isDeadlineReminderIcsExportEligible: () => true,
 }));
 
-vi.mock("@/lib/supabase", () => ({
-  getSupabase: () => ({
+vi.mock("@/lib/client", () => ({
+  getClient: () => ({
     rpc: async (name: string, params: { target_case_id: string; target_key: string; target_value: boolean }) => {
       checklistRpcNames.push(name);
       updatePayloads.push({ checklist: { [params.target_key]: params.target_value } });
