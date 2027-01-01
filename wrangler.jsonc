@@ -4,11 +4,12 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-04-01",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": { "APP_ORIGIN": "https://swiss-construction-compliance.michael-jordi.workers.dev" },
   "assets": { "directory": "./out", "run_worker_first": ["/api/*"] },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "baucompliance",
-    "database_id": "00000000-0000-0000-0000-000000000000"
+    "database_id": "aa8c5e34-8af1-45da-bb0b-64355f2b34c1"
   }],
-  "r2_buckets": [{ "binding": "EVIDENCE", "bucket_name": "baucompliance-evidence" }]
+  "r2_buckets": [{ "binding": "EVIDENCE", "bucket_name": "baucompliance-evidence", "jurisdiction": "eu" }]
 }

@@ -60,18 +60,19 @@ Open [the local app](http://127.0.0.1:8787). Local verification and recovery lin
 - `npx wrangler deploy --dry-run` checks the bundle after building.
 - For the local two-user integration test, launch `npm start > .wrangler/test.log 2>&1` after building and applying local migrations. In another terminal run `node scripts/test-cloudflare.mjs .wrangler/test.log`. Use a disposable local database. The test creates synthetic accounts and checks account isolation, work queue grants, file access, deletion, audit records and password recovery.
 
-## Fresh Cloudflare deployment
+## Cloudflare deployment
 
 This deployment starts with no accounts, cases or files. All users must register again. The SQL in `migrations/` is the active D1 schema. The old PostgreSQL scripts under `supabase/` are historical references only. No Supabase credentials are required.
 
-1. Authenticate Wrangler for the target account and check `npx wrangler whoami`. Enable R2 and verify a sender domain with Resend. Decide on storage jurisdiction **before** creating the database and bucket. The following example uses the EU. This provides no Switzerland-only guarantee and does not constrain Worker execution or email delivery. See [D1 jurisdictions](https://developers.cloudflare.com/d1/configuration/data-location/) and [R2 jurisdictions](https://developers.cloudflare.com/r2/reference/data-location/).
+The [Workers deployment](https://swiss-construction-compliance.michael-jordi.workers.dev) has the EU D1 database, `APP_ORIGIN` and a generated `BETTER_AUTH_SECRET`. Registration and password reset return HTTP 503 while the sender is unconfigured. The deployed Worker currently lacks the evidence bucket. The full Wrangler configuration expects that bucket for the next deployment.
+
+1. Authenticate Wrangler for the target account and check `npx wrangler whoami`. When R2 is enabled, create the private EU bucket. The EU jurisdiction applies to stored data. Worker execution and email delivery have separate settings. See [D1 jurisdictions](https://developers.cloudflare.com/d1/configuration/data-location/) and [R2 jurisdictions](https://developers.cloudflare.com/r2/reference/data-location/).
 
    ```bash
-   npx wrangler d1 create baucompliance --jurisdiction=eu
    npx wrangler r2 bucket create baucompliance-evidence --jurisdiction=eu
    ```
 
-2. Replace the all-zero `database_id` in `wrangler.jsonc` with the returned ID. For the EU bucket, set `"jurisdiction": "eu"` on the R2 binding. Leave the bucket private. Confirm the account and resource names before applying the schema.
+2. The first three migrations are applied. Confirm the database ID in `wrangler.jsonc` before applying future migrations.
 
    ```bash
    npx wrangler d1 migrations apply DB --remote
@@ -79,14 +80,12 @@ This deployment starts with no accounts, cases or files. All users must register
    npx wrangler deploy --dry-run
    ```
 
-3. Set the Worker secrets via Wrangler. Use a unique random secret of at least 32 bytes for Better Auth. Set `APP_ORIGIN` to the one HTTPS origin being tested, without a trailing slash. Use the verified sender for `EMAIL_FROM`. Never use local values or public Next.js environment variables for these settings.
+3. Verify the project sender domain with Resend. Deploy the R2 binding, then set a sending-only Resend API key and the verified sender address as Worker secrets.
 
    ```bash
-   npx wrangler secret put APP_ORIGIN
-   npx wrangler secret put BETTER_AUTH_SECRET
+   npx wrangler deploy --minify
    npx wrangler secret put RESEND_API_KEY
    npx wrangler secret put EMAIL_FROM
-   npx wrangler deploy
    ```
 
 4. Test sign-up, actual email delivery, login, password recovery, a case, a signed protocol, R2 upload and deletion, and access revocation on the new origin. Check Worker CPU usage during password hashing and configure an appropriate plan. For cutover, switch `APP_ORIGIN` to the production origin and attach the production domain. Keep the former deployment available for rollback. Review any existing Vercel Git integration before merging to main.

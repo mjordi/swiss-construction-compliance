@@ -12,9 +12,13 @@ export interface Env {
   EMAIL_FROM?: string;
 }
 
+function localEmail(env: Env) {
+  return ["localhost", "127.0.0.1"].includes(new URL(env.APP_ORIGIN).hostname);
+}
+
 function authentication(env: Env) {
   async function email(to: string, subject: string, url: string) {
-    if (["localhost", "127.0.0.1"].includes(new URL(env.APP_ORIGIN).hostname)) {
+    if (localEmail(env)) {
       console.log("Local email", url);
       return;
     }
@@ -62,6 +66,15 @@ const worker = {
     if (!env.BETTER_AUTH_SECRET || !env.APP_ORIGIN) return json({}, 503);
     if (url.origin !== env.APP_ORIGIN || (origin && origin !== env.APP_ORIGIN)) return json({}, 403);
     if (request.method !== "GET" && origin !== env.APP_ORIGIN) return json({}, 403);
+    // Avoid creating unconfirmable accounts while the sender is being provisioned.
+    if (
+      request.method === "POST" &&
+      (url.pathname.startsWith("/api/auth/sign-up/") || url.pathname === "/api/auth/request-password-reset") &&
+      !localEmail(env) &&
+      (!env.RESEND_API_KEY || !env.EMAIL_FROM)
+    ) {
+      return json({ message: "Authentication unavailable" }, 503);
+    }
     const auth = authentication(env);
     if (url.pathname.startsWith("/api/auth/")) return auth.handler(request);
     const session = await auth.api.getSession({ headers: request.headers });
